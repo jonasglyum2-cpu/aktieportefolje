@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETF Holdings Finder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .search-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 40px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-box button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .search-box button:hover {
+            background: #5568d3;
+        }
+
+        .search-box button:active {
+            transform: scale(0.98);
+        }
+
+        .results-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .etf-info {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .etf-info:last-child {
+            border-bottom: none;
+        }
+
+        .etf-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .etf-name {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .etf-ticker {
+            font-size: 0.9em;
+            color: #666;
+            background: #f5f5f5;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .holdings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .holdings-table thead {
+            background: #f8f9fa;
+        }
+
+        .holdings-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .holdings-table td {
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #555;
+        }
+
+        .holdings-table tr:hover {
+            background: #f9f9f9;
+        }
+
+        .percentage {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #c33;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .spinner {
+            border: 3px solid #f0f0f0;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.1em;
+        }
+
+        .info-text {
+            font-size: 0.9em;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .holdings-table {
+                font-size: 0.9em;
+            }
+
+            .holdings-table th,
+            .holdings-table td {
+                padding: 8px;
+            }
+
+            .etf-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏦 ETF Holdings Finder</h1>
+            <p>Search for ETF and fund holdings</p>
+        </div>
+
+        <div class="search-section">
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Enter ETF ticker or name (e.g., VTI, SPY, QQQ)..."
+                    autocomplete="off"
+                >
+                <button onclick="searchHoldings()">Search</button>
+            </div>
+            <p class="info-text">💡 Enter a ticker symbol or fund name to see its holdings</p>
+        </div>
+
+        <div class="results-section" id="resultsContainer">
+            <div class="no-results">Enter a search query to get started</div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://etf-holdings-api-lilac.vercel.app';
+
+        // Allow search on Enter key
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchHoldings();
+            }
+        });
+
+        async function searchHoldings() {
+            const query = document.getElementById('searchInput').value.trim();
+            
+            if (!query) {
+                showError('Please enter a ticker or fund name');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                // Try multiple endpoint approaches
+                const endpoints = [
+                    `${API_BASE}/holdings?ticker=${encodeURIComponent(query)}`,
+                    `${API_BASE}/api/holdings?ticker=${encodeURIComponent(query)}`,
+                    `${API_BASE}/search?q=${encodeURIComponent(query)}`
+                ];
+
+                let data = null;
+                let lastError = null;
+
+                for (const endpoint of endpoints) {
+                    try {
+                        const response = await fetch(endpoint);
+                        if (response.ok) {
+                            data = await response.json();
+                            break;
+                        }
+                    } catch (e) {
+                        lastError = e;
+                    }
+                }
+
+                if (!data) {
+                    throw new Error(`Could not fetch holdings. Please check the API or try a different search query.`);
+                }
+
+                displayResults(data);
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+                console.error('Search error:', error);
+            }
+        }
+
+        function displayResults(data) {
+            const container = document.getElementById('resultsContainer');
+
+            if (!data || (Array.isArray(data) && data.length === 0) || (!Array.isArray(data) && Object.keys(data).length === 0)) {
+                container.innerHTML = '<div class="no-results">No holdings found for this search</div>';
+                return;
+            }
+
+            let html = '';
+
+            if (Array.isArray(data)) {
+                // Array of holdings
+                data.forEach(holding => {
+                    html += createHoldingRow(holding);
+                });
+            } else if (data.holdings && Array.isArray(data.holdings)) {
+                // Object with holdings array
+                html += `<div class="etf-info">`;
+                if (data.name) html += `<div class="etf-name">${escapeHtml(data.name)}</div>`;
+                if (data.ticker) html += `<span class="etf-ticker">${escapeHtml(data.ticker)}</span>`;
+                html += `<table class="holdings-table">
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>Name</th>
+                            <th>Weight (%)</th>
+                            <th>Shares</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+                data.holdings.forEach(holding => {
+                    html += `<tr>
+                        <td>${escapeHtml(holding.symbol || holding.ticker || '-')}</td>
+                        <td>${escapeHtml(holding.name || '-')}</td>
+                        <td class="percentage">${(holding.weight || holding.percentage || 0).toFixed(2)}%</td>
+                        <td>${holding.shares ? holding.shares.toLocaleString() : '-'}</td>
+                    </tr>`;
+                });
+                html += `</tbody></table></div>`;
+            } else {
+                // Single holding object
+                html += createHoldingRow(data);
+            }
+
+            container.innerHTML = html || '<div class="no-results">No data available</div>';
+        }
+
+        function createHoldingRow(holding) {
+            return `
+                <div class="etf-info">
+                    <div class="etf-header">
+                        <div>
+                            <div class="etf-name">${escapeHtml(holding.name || holding.symbol || 'Unknown')}</div>
+                            <span class="etf-ticker">${escapeHtml(holding.symbol || holding.ticker || 'N/A')}</span>
+                        </div>
+                    </div>
+                    <table class="holdings-table">
+                        <thead>
+                            <tr>
+                                <th>Property</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${holding.weight ? `<tr><td>Weight</td><td class="percentage">${holding.weight.toFixed(2)}%</td></tr>` : ''}
+                            ${holding.shares ? `<tr><td>Shares</td><td>${holding.shares.toLocaleString()}</td></tr>` : ''}
+                            ${holding.price ? `<tr><td>Price</td><td>$${holding.price.toFixed(2)}</td></tr>` : ''}
+                            ${holding.value ? `<tr><td>Value</td><td>$${holding.value.toLocaleString()}</td></tr>` : ''}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function showLoading() {
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Loading holdings...
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="error">${escapeHtml(message)}</div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
